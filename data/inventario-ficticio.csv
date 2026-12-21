@@ -1,0 +1,17 @@
+# DADOS FICTICIOS DE DEMONSTRACAO - equipamentos, pessoas, setores e series inventados em dezembro de 2026.
+# Nenhum cliente, empresa ou equipamento real consta neste arquivo.
+hostname,tipo,sistema_operacional,fim_suporte_so,antivirus_status,antivirus_atualizado_em,backup_status,ultimo_backup_em,usuario_admin_local,disco_uso_percentual,responsavel,setor,numero_serie,coletado_em
+PC-FICTICIO-001,desktop,Windows 11 Pro,2031-10-14,ativo,2026-12-20,ok,2026-12-20,nao,54,Pessoa Fictícia 01,Administrativo Fictício,FICT-SERIE-001,2026-12-21
+PC-FICTICIO-002,desktop,Windows 10 Pro,2025-10-14,ativo,2026-12-19,ok,2026-12-18,nao,67,Pessoa Fictícia 02,Financeiro Fictício,FICT-SERIE-002,2026-12-21
+NB-FICTICIO-003,notebook,Windows 11 Pro,2031-10-14,ativo,2026-11-25,ok,2026-12-05,sim,82,Pessoa Fictícia 03,Comercial Fictício,FICT-SERIE-003,2026-12-21
+PC-FICTICIO-004,desktop,Windows 7 Professional,,desativado,,ausente,,sim,93,,Estoque Fictício,FICT-SERIE-004,2026-12-21
+SRV-FICTICIO-005,servidor,Ubuntu 22.04 LTS,2027-04-01,ativo,2026-12-20,ok,2026-12-21,nao,61,Equipe Fictícia de TI,Infraestrutura Fictícia,FICT-SERIE-005,2026-12-21
+PC-FICTICIO-006,desktop,Windows 11 Pro,2031-10-14,desconhecido,,desconhecido,,nao,,Pessoa Fictícia 06,Atendimento Fictício,FICT-SERIE-006,2026-12-21
+NB-FICTICIO-007,notebook,Windows 11 Home,2031-10-14,ativo,2026-12-18,ausente,,nao,71,Pessoa Fictícia 07,Comercial Fictício,FICT-SERIE-007,2026-12-21
+PC-FICTICIO-008,desktop,Ubuntu 18.04 LTS,,ativo,2026-12-10,ok,2026-12-12,sim,88,,Laboratório Fictício,FICT-SERIE-008,2026-12-21
+PC-FICTICIO-009,desktop,Windows 11 Pro,2031-10-14,ativo,2026-12-21,ok,2026-12-21,nao,38,Pessoa Fictícia 09,Administrativo Fictício,FICT-SERIE-009,2026-12-21
+IMP-FICTICIA-010,impressora,,,desconhecido,,desconhecido,,nao,,,Recepção Fictícia,FICT-SERIE-010,2026-12-21
+PC-FICTICIO-011,desktop,Windows 11 Pro,2031-10-14,ativo,2026-12-15,ok,2026-12-10,nao,91,Pessoa Fictícia 11,Financeiro Fictício,FICT-SERIE-011,2026-12-21
+NB-FICTICIO-012,notebook,Windows 11 Pro,2031-10-14,ativo,2026-12-20,ok,2026-12-19,sim,45,Pessoa Fictícia 12,Gestão Fictícia,FICT-SERIE-012,2026-12-21
+PC-FICTICIO-002,desktop,Windows 10 Pro,2025-10-14,ativo,2026-11-01,ok,2026-11-01,sim,99,Pessoa Fictícia 02,Financeiro Fictício,FICT-SERIE-002,2026-11-02
+LINHA-FICTICIA-INVALIDA,desktop,Windows 11 Pro,2031-10-14,ativo,data-errada,ok,2026-12-20,nao,50,Pessoa Fictícia 99,Teste Fictício,FICT-SERIE-099,2026-12-21
