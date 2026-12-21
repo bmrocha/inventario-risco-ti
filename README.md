@@ -30,6 +30,12 @@ Com a data de referência fixada em 21 de dezembro de 2026, a base fictícia de 
 
 Esses números descrevem apenas a base fictícia de demonstração. Não são resultado de cliente nem de ambiente real.
 
+## Demonstração — projeto funcionando
+
+Execução real da CLI sobre a base fictícia: 12 equipamentos analisados, score médio 32.9 de 100, com os mais críticos no topo e o principal achado de cada um.
+
+![Projeto funcionando: relatório com scores de risco](assets/funcionando.png)
+
 ## Arquitetura
 
 ![Arquitetura: importação, normalização, regras de risco e relatório](assets/arquitetura.png)
