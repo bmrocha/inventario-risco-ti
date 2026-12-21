@@ -1,263 +1,266 @@
 #!/usr/bin/env python3
-"""Gera assets/capa.png e assets/arquitetura.png com Pillow.
+"""Sistema visual do portfólio de Bruno Martins Rocha.
 
-Direção visual (ver DESIGN.md): papel quente, tinta quase preta, um único
-acento terracota, grade editorial com fios finos, tipografia forte e o
-relatório real do projeto como elemento visual. Sem gradiente, sem robô,
-sem cérebro, sem pílula, sem emoji e sem ícone genérico.
+Referências estudadas antes de desenhar:
+- Linear: console escuro, monocromático, um acento, grade de 4px, contenção.
+- Vercel: preto/branco de alto contraste, tipografia grande, cor como pontuação.
+- Stripe: editorial contido, respiro generoso, acento só onde importa.
+- Capas de repositório GitHub: lidas em menos de 1s a 400px; nome, uma
+  afirmação e no máximo duas linhas de apoio. O resto é ruído.
 
-Uso:  python3 assets/gerar-imagens.py
-Requer Pillow apenas para gerar as imagens; o projeto em si usa só a
-biblioteca padrão do Python.
+Regras: fundo quase preto, branco, cinza; um acento por projeto; título
+enorme; dado real do projeto como imagem; nada de card genérico, robô,
+gradiente, pílula, badge ou emoji.
 """
-
-from __future__ import annotations
-
+from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+W, H = 1920, 1080
+BG = (8, 9, 11)
+SURFACE = (17, 19, 22)
+LINE = (38, 41, 46)
+WHITE = (245, 246, 248)
+MUTED = (154, 160, 170)
+FAINT = (104, 110, 120)
 
-AQUI = Path(__file__).resolve().parent
+F = "/usr/share/fonts/truetype/noto/"
+def font(name, size):
+    return ImageFont.truetype(F + name, size)
 
-PAPEL = (250, 246, 238)
-PAPEL_PAINEL = (255, 253, 248)
-TINTA = (38, 32, 25)
-SUAVE = (112, 100, 84)
-FIO = (203, 191, 168)
-ACENTO = (180, 74, 43)
-VERMELHO = (159, 29, 29)
-AMBAR = (180, 83, 9)
-VERDE = (63, 105, 63)
+DISPLAY = "NotoSansDisplay-Bold.ttf"
+BOLD = "NotoSans-Bold.ttf"
+REG = "NotoSans-Regular.ttf"
+MED = "NotoSans-Medium.ttf"
+MONO = "NotoSansMono-Regular.ttf"
+MONOB = "NotoSansMono-Bold.ttf"
 
-FONTES = {
-    "serif_bold": [
-        "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
-    ],
-    "sans": [
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ],
-    "sans_bold": [
-        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ],
-    "sans_medium": [
-        "/usr/share/fonts/truetype/noto/NotoSans-Medium.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ],
-    "mono": [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-    ],
-    "mono_bold": [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
-    ],
-}
+M = 120  # margem
 
+def base(accent, kicker):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    # fio superior com acento curto
+    d.rectangle([M, 84, W - M, 86], fill=LINE)
+    d.rectangle([M, 84, M + 72, 86], fill=accent)
+    d.text((M, 116), kicker, font=font(MONO, 27), fill=MUTED)
+    d.text((W - M, 116), "BRUNO MARTINS ROCHA", font=font(MONO, 27),
+           fill=FAINT, anchor="ra")
+    return img, d
 
-def fonte(nome: str, tamanho: int) -> ImageFont.FreeTypeFont:
-    for caminho in FONTES[nome]:
-        if Path(caminho).exists():
-            return ImageFont.truetype(caminho, tamanho)
-    return ImageFont.load_default(size=tamanho)
+def title(d, lines, y=210, size=118, accent_last=False, accent=None):
+    f = font(DISPLAY, size)
+    for i, ln in enumerate(lines):
+        color = accent if (accent_last and i == len(lines) - 1) else WHITE
+        d.text((M, y), ln, font=f, fill=color)
+        y += int(size * 1.08)
+    return y
 
-
-def largura_texto(draw: ImageDraw.ImageDraw, texto: str, f: ImageFont.FreeTypeFont) -> float:
-    caixa = draw.textbbox((0, 0), texto, font=f)
-    return caixa[2] - caixa[0]
-
-
-def texto_espacado(draw, xy, texto, f, cor, espacamento=4):
-    """Desenha texto com tracking, para os rótulos editoriais em caixa alta."""
-    x, y = xy
-    for caractere in texto:
-        draw.text((x, y), caractere, font=f, fill=cor)
-        x += largura_texto(draw, caractere, f) + espacamento
-    return x - espacamento
-
-
-def quebrar(draw, texto, f, largura_max):
-    linhas, atual = [], ""
-    for palavra in texto.split():
-        tentativa = f"{atual} {palavra}".strip()
-        if largura_texto(draw, tentativa, f) <= largura_max or not atual:
-            atual = tentativa
+def subtitle(d, text, y, width=1180):
+    f = font(REG, 40)
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if d.textlength(t, font=f) > width and cur:
+            lines.append(cur); cur = w
         else:
-            linhas.append(atual)
-            atual = palavra
-    if atual:
-        linhas.append(atual)
-    return linhas
+            cur = t
+    if cur: lines.append(cur)
+    for ln in lines:
+        d.text((M, y), ln, font=f, fill=MUTED)
+        y += 56
+    return y
 
+def footer(d, left, right):
+    d.rectangle([M, H - 118, W - M, H - 116], fill=LINE)
+    d.text((M, H - 88), left, font=font(MONO, 26), fill=FAINT)
+    d.text((W - M, H - 88), right, font=font(MONO, 26), fill=FAINT, anchor="ra")
 
-def grade_editorial(draw, largura, altura, margem=96):
-    """Fios verticais discretos de coluna, como numa página impressa."""
-    for i in range(1, 6):
-        x = margem + i * (largura - 2 * margem) / 6
-        draw.line([(x, 0), (x, altura)], fill=(238, 230, 215), width=2)
+# ---------------------------------------------------------------- agente
+def capa_agente(out):
+    accent = (45, 212, 191)
+    img, d = base(accent, "COPILOT STUDIO  ·  POWER AUTOMATE  ·  PYTHON")
+    y = title(d, ["Responder certo.", "Para a pessoa certa."], size=112)
+    y = subtitle(d, "Agente de atendimento interno que só responde com base "
+                    "aprovada, respeita o perfil de quem pergunta e registra "
+                    "cada decisão.", y + 28, width=1120)
+    # faixa de decisão: três estados reais do agente, sem card
+    y += 64
+    states = [("BASE APROVADA", "responde com fonte", accent),
+              ("SEM RESPOSTA", "passa para uma pessoa", WHITE),
+              ("SENHA NA CONVERSA", "bloqueia e orienta", (248, 113, 113))]
+    col = (W - 2 * M) // 3
+    for i, (a, b, c) in enumerate(states):
+        x = M + i * col
+        d.rectangle([x, y, x + 44, y + 5], fill=c)
+        d.text((x, y + 30), a, font=font(MONOB, 28), fill=WHITE)
+        d.text((x, y + 78), b, font=font(REG, 32), fill=MUTED)
+    footer(d, "github.com/bmrocha/agente-copiloto-interno",
+           "projeto aberto  ·  base fictícia  ·  testes")
+    img.save(out)
 
-
-def capa() -> Image.Image:
-    largura, altura = 1600, 900
-    img = Image.new("RGB", (largura, altura), PAPEL)
+def arq_agente(out):
+    accent = (45, 212, 191)
+    img = Image.new("RGB", (1920, 1200), BG)
     d = ImageDraw.Draw(img)
-    grade_editorial(d, largura, altura)
-    margem = 96
-
-    # Fio superior com trecho em acento
-    d.line([(margem, 72), (largura - margem, 72)], fill=TINTA, width=3)
-    d.line([(margem, 72), (margem + 180, 72)], fill=ACENTO, width=9)
-
-    texto_espacado(
-        d, (margem, 108), "PORTFÓLIO · DEZEMBRO DE 2026", fonte("mono_bold", 30), ACENTO, 5
-    )
-
-    titulo = fonte("serif_bold", 122)
-    d.text((margem - 4, 168), "Inventário", font=titulo, fill=TINTA)
-    d.text((margem - 4, 300), "e risco de TI", font=titulo, fill=TINTA)
-
-    subtitulo = fonte("sans", 45)
-    y = 472
-    for linha in quebrar(
-        d,
-        "Automação em Python que transforma a lista de equipamentos numa fila de correção priorizada e explicável.",
-        subtitulo,
-        740,
-    ):
-        d.text((margem, y), linha, font=subtitulo, fill=(74, 64, 50))
-        y += 62
-
-    d.line([(margem, 736), (margem + 740, 736)], fill=FIO, width=2)
-    d.text((margem, 758), "Bruno Martins Rocha", font=fonte("sans_bold", 40), fill=TINTA)
-    d.text(
-        (margem, 810),
-        "Python · regras claras · base fictícia",
-        font=fonte("sans", 36),
-        fill=SUAVE,
-    )
-
-    # Painel com trecho real do relatório gerado pela base fictícia
-    px, py, pw, ph = 928, 140, 576, 650
-    d.rectangle([px, py, px + pw, py + ph], fill=PAPEL_PAINEL, outline=FIO, width=2)
-    d.rectangle([px, py, px + pw, py + 10], fill=ACENTO)
-    texto_espacado(d, (px + 40, py + 42), "RELATÓRIO GERADO", fonte("mono_bold", 27), SUAVE, 4)
-    d.text((px + 40, py + 88), "Base fictícia", font=fonte("serif_bold", 52), fill=TINTA)
-    d.text(
-        (px + 40, py + 156),
-        "12 equipamentos · média 32,9",
-        font=fonte("sans", 33),
-        fill=SUAVE,
-    )
-    d.line([(px + 40, py + 222), (px + pw - 40, py + 222)], fill=FIO, width=2)
-
-    linhas = [
-        ("PC-FICTICIO-004", "100", "Crítico", VERMELHO),
-        ("PC-FICTICIO-008", "78", "Crítico", VERMELHO),
-        ("NB-FICTICIO-003", "56", "Crítico", VERMELHO),
-        ("PC-FICTICIO-002", "30", "Alto", AMBAR),
-        ("PC-FICTICIO-001", "0", "Baixo", VERDE),
-    ]
-    y = py + 252
-    for host, score, classe, cor in linhas:
-        d.text((px + 40, y), host, font=fonte("mono", 31), fill=TINTA)
-        larg_score = largura_texto(d, score, fonte("sans_bold", 44))
-        d.text((px + pw - 40 - larg_score, y - 8), score, font=fonte("sans_bold", 44), fill=cor)
-        # barra de score proporcional, fio fino
-        barra_x, barra_w = px + 40, pw - 285
-        d.line([(barra_x, y + 52), (barra_x + barra_w, y + 52)], fill=(232, 223, 205), width=7)
-        preenchido = barra_w * int(score) / 100
-        if preenchido > 0:
-            d.line([(barra_x, y + 52), (barra_x + preenchido, y + 52)], fill=cor, width=7)
-        d.text((px + pw - 215, y + 34), classe, font=fonte("sans", 28), fill=SUAVE)
-        y += 72
-
-    return img
-
-
-def arquitetura() -> Image.Image:
-    largura, altura = 1600, 1140
-    img = Image.new("RGB", (largura, altura), PAPEL)
-    d = ImageDraw.Draw(img)
-    margem = 72
-    grade_editorial(d, largura, altura, margem=margem)
-
-    d.line([(margem, 72), (largura - margem, 72)], fill=TINTA, width=3)
-    d.line([(margem, 72), (margem + 180, 72)], fill=ACENTO, width=9)
-    texto_espacado(d, (margem, 108), "ARQUITETURA", fonte("mono_bold", 30), ACENTO, 6)
-    d.text((margem - 3, 156), "Da planilha ao relatório", font=fonte("serif_bold", 84), fill=TINTA)
-    y_sub = 268
-    for linha in quebrar(
-        d,
-        "Quatro etapas, nenhuma caixa-preta. Cada score mostra a regra, a evidência e a correção.",
-        fonte("sans", 38),
-        largura - 2 * margem,
-    ):
-        d.text((margem, y_sub), linha, font=fonte("sans", 38), fill=(74, 64, 50))
-        y_sub += 52
-
-    etapas = [
-        ("1", "Importação", "CSV ou JSON, limite de tamanho e erro por linha sem travar o lote."),
-        ("2", "Normalização", "Datas e percentuais padronizados. Duplicado: vale a coleta nova."),
-        ("3", "Regras", "Seis regras claras: sistema, antivírus, backup, admin local, disco e responsável."),
-        ("4", "Relatório", "Markdown, HTML ou JSON, ordenado por prioridade de correção."),
-    ]
-    topo, caixa_h = 404, 432
-    caixa_w = (largura - 2 * margem - 3 * 28) / 4
-    for i, (numero, titulo_etapa, descricao) in enumerate(etapas):
-        x = margem + i * (caixa_w + 28)
-        d.rectangle([x, topo, x + caixa_w, topo + caixa_h], fill=PAPEL_PAINEL, outline=FIO, width=2)
-        d.text((x + 30, topo + 26), numero, font=fonte("serif_bold", 76), fill=ACENTO)
-        d.line([(x + 30, topo + 128), (x + caixa_w - 30, topo + 128)], fill=FIO, width=2)
-        y = topo + 148
-        for linha in quebrar(d, titulo_etapa, fonte("sans_bold", 40), caixa_w - 56):
-            d.text((x + 30, y), linha, font=fonte("sans_bold", 40), fill=TINTA)
-            y += 50
-        y += 8
-        for linha in quebrar(d, descricao, fonte("sans", 29), caixa_w - 56):
-            d.text((x + 30, y), linha, font=fonte("sans", 29), fill=(74, 64, 50))
-            y += 39
+    d.rectangle([M, 84, W - M, 86], fill=LINE)
+    d.rectangle([M, 84, M + 72, 86], fill=accent)
+    d.text((M, 116), "ARQUITETURA", font=font(MONO, 27), fill=MUTED)
+    d.text((M, 190), "Quem decide o quê", font=font(DISPLAY, 92), fill=WHITE)
+    steps = [("01", "Colaborador", "pergunta no Teams"),
+             ("02", "Copilot Studio", "entende e conduz"),
+             ("03", "Power Automate", "orquestra a ação"),
+             ("04", "API Python", "regra, acesso, auditoria")]
+    y = 420
+    col = (W - 2 * M) // 4
+    for i, (n, a, b) in enumerate(steps):
+        x = M + i * col
+        d.text((x, y), n, font=font(MONO, 30), fill=accent)
+        d.text((x, y + 64), a, font=font(BOLD, 40), fill=WHITE)
+        d.text((x, y + 124), b, font=font(REG, 31), fill=MUTED)
         if i < 3:
-            seta_x = x + caixa_w + 2
-            seta_y = topo + caixa_h / 2
-            d.line([(seta_x, seta_y), (seta_x + 16, seta_y)], fill=TINTA, width=4)
-            d.polygon(
-                [(seta_x + 16, seta_y - 9), (seta_x + 16, seta_y + 9), (seta_x + 26, seta_y)],
-                fill=TINTA,
-            )
+            d.line([x + col - 70, y + 18, x + col - 24, y + 18], fill=FAINT, width=3)
+            d.polygon([(x + col - 24, y + 10), (x + col - 24, y + 26),
+                       (x + col - 8, y + 18)], fill=FAINT)
+    d.rectangle([M, 700, W - M, 702], fill=LINE)
+    rows = [("Base aprovada", "só artigo versionado entra na resposta"),
+            ("Perfil antes da resposta", "colaborador não vê conteúdo de gestor"),
+            ("Sem resposta segura", "handoff para uma pessoa, com contexto"),
+            ("Auditoria", "hash do ator, sem senha e sem dado pessoal")]
+    y = 756
+    for a, b in rows:
+        d.text((M, y), a, font=font(BOLD, 36), fill=WHITE)
+        d.text((760, y + 3), b, font=font(REG, 34), fill=MUTED)
+        y += 92
+    img.save(out)
 
-    # Faixa inferior com o score explicável
-    faixa_y = 902
-    d.line([(margem, faixa_y), (largura - margem, faixa_y)], fill=TINTA, width=3)
-    d.text((margem, faixa_y + 34), "Score explicável", font=fonte("serif_bold", 52), fill=TINTA)
-    d.text(
-        (margem, faixa_y + 108),
-        "Soma dos pontos das regras que dispararam, teto de 100.",
-        font=fonte("sans", 38),
-        fill=(74, 64, 50),
-    )
-    direita = "Só biblioteca padrão · sem rede · 35 testes"
-    f_dir = fonte("mono_bold", 30)
-    d.text(
-        (largura - margem - largura_texto(d, direita, f_dir), faixa_y + 52),
-        direita,
-        font=f_dir,
-        fill=ACENTO,
-    )
-    d.text(
-        (margem, faixa_y + 168),
-        "Projeto de portfólio, dezembro de 2026, com base fictícia.",
-        font=fonte("sans", 33),
-        fill=SUAVE,
-    )
-    return img
+# ------------------------------------------------------------- inventário
+def capa_inventario(out):
+    accent = (245, 158, 11)
+    img, d = base(accent, "PYTHON  ·  GOVERNANÇA  ·  RISCO EXPLICÁVEL")
+    y = title(d, ["Inventário que", "aponta o risco."], size=112)
+    y = subtitle(d, "A lista de equipamentos vira uma fila de correção "
+                    "priorizada, com a regra e a evidência de cada score.",
+                 y + 28, width=1120)
+    # dado real da base fictícia como imagem: barras de score
+    y += 56
+    data = [("PC-004", 100), ("PC-008", 78), ("NB-003", 56),
+            ("PC-002", 30), ("PC-001", 0)]
+    bw = 1180
+    for name, score in data:
+        d.text((M, y), name, font=font(MONO, 29), fill=MUTED)
+        x0 = M + 210
+        d.rectangle([x0, y + 6, x0 + bw, y + 18], fill=SURFACE)
+        if score:
+            c = (248, 113, 113) if score >= 50 else accent
+            d.rectangle([x0, y + 6, x0 + bw * score // 100, y + 18], fill=c)
+        d.text((x0 + bw + 36, y - 8), str(score), font=font(MONOB, 36),
+               fill=WHITE)
+        y += 58
+    footer(d, "github.com/bmrocha/inventario-risco-ti",
+           "base fictícia  ·  35 testes")
+    img.save(out)
 
+def arq_inventario(out):
+    accent = (245, 158, 11)
+    img = Image.new("RGB", (1920, 1200), BG)
+    d = ImageDraw.Draw(img)
+    d.rectangle([M, 84, W - M, 86], fill=LINE)
+    d.rectangle([M, 84, M + 72, 86], fill=accent)
+    d.text((M, 116), "ARQUITETURA", font=font(MONO, 27), fill=MUTED)
+    d.text((M, 190), "Da lista ao relatório", font=font(DISPLAY, 92), fill=WHITE)
+    steps = [("01", "Importa", "CSV ou JSON da coleta"),
+             ("02", "Padroniza", "nome, data e duplicidade"),
+             ("03", "Aplica regras", "6 regras de risco claras"),
+             ("04", "Relata", "score, evidência, correção")]
+    y = 420
+    col = (W - 2 * M) // 4
+    for i, (n, a, b) in enumerate(steps):
+        x = M + i * col
+        d.text((x, y), n, font=font(MONO, 30), fill=accent)
+        d.text((x, y + 64), a, font=font(BOLD, 40), fill=WHITE)
+        d.text((x, y + 124), b, font=font(REG, 31), fill=MUTED)
+        if i < 3:
+            d.line([x + col - 70, y + 18, x + col - 24, y + 18], fill=FAINT, width=3)
+            d.polygon([(x + col - 24, y + 10), (x + col - 24, y + 26),
+                       (x + col - 8, y + 18)], fill=FAINT)
+    d.rectangle([M, 700, W - M, 702], fill=LINE)
+    rows = [("Fora de suporte", "peso maior, risco imediato"),
+            ("Antivírus ou backup ausente", "vem logo depois na fila"),
+            ("Campo vazio", "inventário incompleto também é risco"),
+            ("Score 0 a 100", "quem lê refaz a conta e discorda com argumento")]
+    y = 756
+    for a, b in rows:
+        d.text((M, y), a, font=font(BOLD, 36), fill=WHITE)
+        d.text((760, y + 3), b, font=font(REG, 34), fill=MUTED)
+        y += 92
+    img.save(out)
 
-def main() -> None:
-    for nome, imagem in (("capa.png", capa()), ("arquitetura.png", arquitetura())):
-        destino = AQUI / nome
-        imagem.save(destino, optimize=True)
-        print(f"{destino} {imagem.size[0]}x{imagem.size[1]}")
+# ----------------------------------------------------------------- backup
+def capa_backup(out):
+    accent = (96, 165, 250)
+    img, d = base(accent, "BACKUP  ·  RESTAURAÇÃO  ·  GOVERNANÇA")
+    y = title(d, ["Backup sem teste", "não é proteção."], size=112)
+    y = subtitle(d, "Política 3-2-1, evidência conferida e agenda de "
+                    "restauração. Quem não testou, não está protegido.",
+                 y + 28, width=1120)
+    y += 72
+    # números reais do relatório fictício, tipografia como imagem
+    stats = [("1", "protegido", accent), ("1", "em atenção", (245, 158, 11)),
+             ("3", "não protegidos", (248, 113, 113))]
+    col = (W - 2 * M) // 3
+    for i, (n, label, c) in enumerate(stats):
+        x = M + i * col
+        d.text((x, y), n, font=font(DISPLAY, 150), fill=c)
+        d.text((x + 6, y + 178), label, font=font(REG, 36), fill=MUTED)
+    footer(d, "github.com/bmrocha/backup-restauracao-governanca",
+           "dados fictícios  ·  23 testes")
+    img.save(out)
 
+def arq_backup(out):
+    accent = (96, 165, 250)
+    img = Image.new("RGB", (1920, 1200), BG)
+    d = ImageDraw.Draw(img)
+    d.rectangle([M, 84, W - M, 86], fill=LINE)
+    d.rectangle([M, 84, M + 72, 86], fill=accent)
+    d.text((M, 116), "ARQUITETURA", font=font(MONO, 27), fill=MUTED)
+    d.text((M, 190), "A regra no centro", font=font(DISPLAY, 92), fill=WHITE)
+    steps = [("01", "Lê os jobs", "registro em JSON"),
+             ("02", "Confere 3-2-1", "cópias, mídia, fora do local"),
+             ("03", "Cobra evidência", "backup e teste registrados"),
+             ("04", "Classifica", "protegido ou não, sem meio termo")]
+    y = 420
+    col = (W - 2 * M) // 4
+    for i, (n, a, b) in enumerate(steps):
+        x = M + i * col
+        d.text((x, y), n, font=font(MONO, 30), fill=accent)
+        d.text((x, y + 64), a, font=font(BOLD, 40), fill=WHITE)
+        d.text((x, y + 124), b, font=font(REG, 31), fill=MUTED)
+        if i < 3:
+            d.line([x + col - 70, y + 18, x + col - 24, y + 18], fill=FAINT, width=3)
+            d.polygon([(x + col - 24, y + 10), (x + col - 24, y + 26),
+                       (x + col - 8, y + 18)], fill=FAINT)
+    d.rectangle([M, 700, W - M, 702], fill=LINE)
+    rows = [("Crítico", "restauração testada todo mês"),
+            ("Teste reprovado", "não protegido até corrigir e retestar"),
+            ("Sem evidência", "não conta, mesmo com backup em dia"),
+            ("RPO estourado", "alerta com o motivo, não só a cor")]
+    y = 756
+    for a, b in rows:
+        d.text((M, y), a, font=font(BOLD, 36), fill=WHITE)
+        d.text((760, y + 3), b, font=font(REG, 34), fill=MUTED)
+        y += 92
+    img.save(out)
 
+ROOT = Path.home() / "workspace"
+JOBS = [
+    ("agente-copiloto-interno", capa_agente, arq_agente),
+    ("inventario-risco-ti", capa_inventario, arq_inventario),
+    ("backup-restauracao-governanca", capa_backup, arq_backup),
+]
 if __name__ == "__main__":
-    main()
+    for slug, capa, arq in JOBS:
+        assets = ROOT / slug / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        capa(assets / "capa.png")
+        arq(assets / "arquitetura.png")
+        print(slug, "ok")
